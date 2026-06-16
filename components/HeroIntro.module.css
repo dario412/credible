@@ -1,0 +1,116 @@
+.header {
+  flex-shrink: 0;
+}
+
+.logo {
+  width: clamp(140px, 18vw, 200px);
+  height: auto;
+}
+
+.introLogo {
+  opacity: 0;
+  transform: translateY(-10px);
+  filter: blur(3px);
+  animation: logoEnter var(--intro-logo-duration) var(--intro-ease) forwards;
+  animation-delay: var(--intro-logo-delay);
+}
+
+.introTitle {
+  opacity: 1;
+}
+
+.subtitle.introReveal,
+.introReveal {
+  opacity: 0;
+}
+
+.hero {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1.25rem, 2.5vw, 2rem);
+  padding-bottom: clamp(2rem, 8vh, 5rem);
+  max-width: 640px;
+}
+
+.title {
+  font-family: var(--font-fraunces), Georgia, serif;
+  font-size: clamp(2.4rem, 5.2vw, 4.35rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: #1c1a17;
+}
+
+.word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.72em);
+  filter: blur(5px);
+  animation: wordEnter var(--intro-word-duration) var(--intro-ease) forwards;
+  animation-delay: calc(var(--intro-word-start) + var(--i) * var(--intro-word-stagger));
+  will-change: transform, opacity, filter;
+}
+
+.accent {
+  color: #345b47;
+}
+
+.subtitle {
+  font-family: var(--font-instrument-sans), system-ui, sans-serif;
+  font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+  line-height: 1.45;
+  color: #1c1a17;
+  max-width: 34ch;
+}
+
+.introReveal {
+  transform: translateY(18px);
+  filter: blur(4px);
+  animation: fadeUp var(--intro-reveal-duration) var(--intro-ease) forwards;
+  animation-delay: var(--reveal-delay, 0ms);
+  will-change: transform, opacity, filter;
+}
+
+@keyframes logoEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes wordEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes fadeUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .introLogo,
+  .word,
+  .subtitle,
+  .introReveal {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding-bottom: 2rem;
+  }
+}
