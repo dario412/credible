@@ -2,6 +2,7 @@ const GREEN = { r: 52, g: 91, b: 71 };
 const GROUP_SIZE = 6;
 const BASE_WIDTH = 1.75;
 const INFLUENCE_RADIUS = 200;
+const MOBILE_MAX_WIDTH = 768;
 
 const KINK_PROFILES = [
   { enter: 0.37, midTop: 0.49, midBottom: 0.62, exit: 0.74 },
@@ -24,6 +25,10 @@ function smoothstep(edge0, edge1, x) {
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function isMobileViewport() {
+  return window.matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`).matches;
 }
 
 function fadeAlpha(x, width) {
@@ -151,6 +156,7 @@ export class PatternCanvas {
     this.height = 0;
     this.mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999, active: false };
     this.reduced = prefersReducedMotion();
+    this.isMobile = isMobileViewport();
     this.start = performance.now();
     this.raf = 0;
 
@@ -165,6 +171,9 @@ export class PatternCanvas {
     page.addEventListener("pointermove", this.onPointerMove);
     page.addEventListener("pointerleave", this.onPointerLeave);
     window.addEventListener("resize", this.onResize);
+    window
+      .matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`)
+      .addEventListener("change", this.onResize);
     this.onResize();
     this.raf = requestAnimationFrame(this.animate);
   }
@@ -174,6 +183,9 @@ export class PatternCanvas {
     page.removeEventListener("pointermove", this.onPointerMove);
     page.removeEventListener("pointerleave", this.onPointerLeave);
     window.removeEventListener("resize", this.onResize);
+    window
+      .matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`)
+      .removeEventListener("change", this.onResize);
     cancelAnimationFrame(this.raf);
   }
 
@@ -188,6 +200,13 @@ export class PatternCanvas {
   }
 
   onResize() {
+    this.isMobile = isMobileViewport();
+
+    if (this.isMobile) {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      return;
+    }
+
     const rect = this.container.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -203,6 +222,11 @@ export class PatternCanvas {
   }
 
   animate(now) {
+    if (this.isMobile) {
+      this.raf = requestAnimationFrame(this.animate);
+      return;
+    }
+
     const elapsed = (now - this.start) / 1000;
     const smooth = this.reduced ? 1 : 0.07;
     this.mouse.sx = lerp(this.mouse.sx, this.mouse.x, smooth);

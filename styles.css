@@ -284,9 +284,69 @@ input {
   }
 }
 
+@media (max-width: 768px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .page {
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .pattern-field {
+    display: none;
+  }
+
+  .content {
+    min-height: 100dvh;
+    height: auto;
+    padding: max(1.25rem, env(safe-area-inset-top))
+      max(1.25rem, env(safe-area-inset-right))
+      max(1.5rem, env(safe-area-inset-bottom))
+      max(1.25rem, env(safe-area-inset-left));
+  }
+
+  .hero {
+    justify-content: center;
+    gap: 1.35rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    max-width: 100%;
+  }
+
+  .logo {
+    width: clamp(128px, 36vw, 168px);
+  }
+
+  .title {
+    font-size: clamp(2rem, 9.5vw, 2.65rem);
+    line-height: 1.1;
+  }
+
+  .subtitle {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    max-width: none;
+  }
+
+  .form-wrapper {
+    max-width: 100%;
+  }
+}
+
 @media (max-width: 640px) {
   .form-row {
     flex-direction: column;
+  }
+
+  .form-row input {
+    padding: 1rem 1.1rem;
+    font-size: 16px;
   }
 
   .form-row button {

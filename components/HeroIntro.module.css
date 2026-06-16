@@ -114,3 +114,27 @@
     padding-bottom: 2rem;
   }
 }
+
+@media (max-width: 768px) {
+  .hero {
+    justify-content: center;
+    gap: 1.35rem;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    max-width: 100%;
+  }
+
+  .logo {
+    width: clamp(128px, 36vw, 168px);
+  }
+
+  .title {
+    font-size: clamp(2rem, 9.5vw, 2.65rem);
+    line-height: 1.1;
+  }
+
+  .subtitle {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    max-width: none;
+  }
+}

@@ -12,7 +12,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.5rem, 6vw, 5.5rem);
   max-width: 920px;
 }
@@ -20,5 +22,22 @@
 @media (max-width: 900px) {
   .content {
     max-width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .page {
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .content {
+    min-height: 100dvh;
+    height: auto;
+    padding: max(1.25rem, env(safe-area-inset-top))
+      max(1.25rem, env(safe-area-inset-right))
+      max(1.5rem, env(safe-area-inset-bottom))
+      max(1.25rem, env(safe-area-inset-left));
   }
 }

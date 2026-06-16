@@ -88,6 +88,11 @@
     flex-direction: column;
   }
 
+  .input {
+    padding: 1rem 1.1rem;
+    font-size: 16px;
+  }
+
   .button {
     width: 100%;
     padding-block: 1rem;
