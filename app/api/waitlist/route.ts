@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { listWaitlistEntries } from "@/lib/waitlist-storage";
 
+export const runtime = "nodejs";
+
 function isAuthorized(request: NextRequest): boolean {
   const secret = process.env.WAITLIST_ADMIN_SECRET;
 

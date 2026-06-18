@@ -7,41 +7,57 @@ export type WaitlistEntry = {
   source: string;
 };
 
-const BLOB_PATHNAME = "waitlist/waitlist.jsonl";
+const BLOB_PREFIX = "waitlist/";
 const LOCAL_PATH = path.join(process.cwd(), "data", "waitlist.jsonl");
 
-function useBlobStorage(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+function shouldUseBlobStorage(): boolean {
+  return (
+    process.env.VERCEL === "1" ||
+    Boolean(process.env.BLOB_READ_WRITE_TOKEN) ||
+    Boolean(process.env.BLOB_STORE_ID)
+  );
 }
 
-async function readBlobContent(): Promise<string> {
-  const { get } = await import("@vercel/blob");
+function getBlobAuthOptions() {
+  const options: {
+    token?: string;
+    storeId?: string;
+  } = {};
 
-  try {
-    const result = await get(BLOB_PATHNAME, {
-      access: "private",
-      useCache: false,
-    });
-
-    if (!result) {
-      return "";
-    }
-
-    return await new Response(result.stream).text();
-  } catch {
-    return "";
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    options.token = process.env.BLOB_READ_WRITE_TOKEN;
   }
+
+  if (process.env.BLOB_STORE_ID) {
+    options.storeId = process.env.BLOB_STORE_ID;
+  }
+
+  return options;
 }
 
-async function writeBlobContent(content: string): Promise<void> {
-  const { put } = await import("@vercel/blob");
+function entryPathname(entry: WaitlistEntry): string {
+  const stamp = entry.createdAt.replace(/[:.]/g, "-");
+  const slug = entry.email.replace(/[^a-z0-9@._-]/gi, "_");
 
-  await put(BLOB_PATHNAME, content, {
-    access: "private",
-    allowOverwrite: true,
-    addRandomSuffix: false,
-    contentType: "text/plain",
-  });
+  return `${BLOB_PREFIX}${stamp}-${slug}.json`;
+}
+
+function parseEntries(content: string): WaitlistEntry[] {
+  const entries: WaitlistEntry[] = [];
+
+  for (const line of content.split("\n")) {
+    const trimmed = line.trim();
+
+    if (!trimmed) continue;
+
+    try {
+      entries.push(JSON.parse(trimmed) as WaitlistEntry);
+    } catch {
+      // Ignore corrupt lines in local file storage.
+    }
+  }
+
+  return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 async function readFileContent(): Promise<string> {
@@ -52,39 +68,77 @@ async function readFileContent(): Promise<string> {
   }
 }
 
-async function writeFileContent(content: string): Promise<void> {
+async function writeFileContent(line: string): Promise<void> {
   await mkdir(path.dirname(LOCAL_PATH), { recursive: true });
-  await appendFile(LOCAL_PATH, content, "utf8");
+  await appendFile(LOCAL_PATH, line, "utf8");
 }
 
-function parseEntries(content: string): WaitlistEntry[] {
-  return content
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as WaitlistEntry)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+async function listFromBlob(): Promise<WaitlistEntry[]> {
+  const { get, list } = await import("@vercel/blob");
+  const auth = getBlobAuthOptions();
+  const entries: WaitlistEntry[] = [];
+  let cursor: string | undefined;
+
+  do {
+    const result = await list({
+      prefix: BLOB_PREFIX,
+      cursor,
+      limit: 1000,
+      ...auth,
+    });
+
+    for (const blob of result.blobs) {
+      if (!blob.pathname.startsWith(BLOB_PREFIX) || !blob.pathname.endsWith(".json")) {
+        continue;
+      }
+
+      try {
+        const file = await get(blob.pathname, {
+          access: "private",
+          useCache: false,
+          ...auth,
+        });
+
+        if (!file) continue;
+
+        const text = await new Response(file.stream).text();
+        entries.push(JSON.parse(text) as WaitlistEntry);
+      } catch {
+        // Ignore unreadable blobs.
+      }
+    }
+
+    cursor = result.hasMore ? result.cursor : undefined;
+  } while (cursor);
+
+  return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+async function appendToBlob(entry: WaitlistEntry): Promise<void> {
+  const { put } = await import("@vercel/blob");
+
+  await put(entryPathname(entry), JSON.stringify(entry), {
+    access: "private",
+    addRandomSuffix: false,
+    contentType: "application/json",
+    ...getBlobAuthOptions(),
+  });
 }
 
 export async function listWaitlistEntries(): Promise<WaitlistEntry[]> {
-  const content = useBlobStorage()
-    ? await readBlobContent()
-    : await readFileContent();
+  if (shouldUseBlobStorage()) {
+    return listFromBlob();
+  }
 
-  return parseEntries(content);
+  return parseEntries(await readFileContent());
 }
 
 export async function appendWaitlistEntry(email: string): Promise<WaitlistEntry> {
   const existing = await listWaitlistEntries();
+  const duplicate = existing.find((entry) => entry.email === email);
 
-  if (existing.some((entry) => entry.email === email)) {
-    return (
-      existing.find((entry) => entry.email === email) ?? {
-        email,
-        createdAt: new Date().toISOString(),
-        source: "landing-waitlist",
-      }
-    );
+  if (duplicate) {
+    return duplicate;
   }
 
   const entry: WaitlistEntry = {
@@ -93,13 +147,10 @@ export async function appendWaitlistEntry(email: string): Promise<WaitlistEntry>
     source: "landing-waitlist",
   };
 
-  const line = `${JSON.stringify(entry)}\n`;
-
-  if (useBlobStorage()) {
-    const content = await readBlobContent();
-    await writeBlobContent(content + line);
+  if (shouldUseBlobStorage()) {
+    await appendToBlob(entry);
   } else {
-    await writeFileContent(line);
+    await writeFileContent(`${JSON.stringify(entry)}\n`);
   }
 
   return entry;
