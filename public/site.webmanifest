@@ -1,0 +1,20 @@
+{
+  "name": "Credible",
+  "short_name": "Credible",
+  "description": "The talent agency for the expert economy.",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "120x120",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "theme_color": "#F9F3EF",
+  "background_color": "#F9F3EF",
+  "display": "standalone"
+}
