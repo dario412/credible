@@ -1,7 +1,6 @@
 import { PatternCanvas } from "./pattern.js";
 import { initIntroAnimations } from "./intro.js";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { submitToWaitlist, validateEmail } from "./waitlist.js";
 
 let patternInstance = null;
 
@@ -15,6 +14,40 @@ function initPattern() {
   patternInstance.mount();
 }
 
+function setFormState({
+  form,
+  feedback,
+  emailInput,
+  submitButton,
+  state,
+  message = "",
+}) {
+  form.classList.toggle("form-error", state === "error");
+  emailInput.classList.toggle("input-error", state === "error");
+  emailInput.setAttribute("aria-invalid", state === "error" ? "true" : "false");
+
+  feedback.textContent = message;
+  feedback.className = "form-feedback";
+
+  if (state === "error") {
+    feedback.classList.add("error");
+  } else if (state === "success") {
+    feedback.classList.add("success");
+  }
+
+  const isLocked = state === "loading" || state === "success";
+  emailInput.disabled = isLocked;
+  submitButton.disabled = isLocked;
+  submitButton.setAttribute("aria-busy", state === "loading" ? "true" : "false");
+
+  submitButton.textContent =
+    state === "loading"
+      ? "Joining…"
+      : state === "success"
+        ? "Joined"
+        : "Join the waitlist";
+}
+
 function initForm() {
   const form = document.getElementById("waitlist-form");
   const feedback = document.getElementById("form-feedback");
@@ -23,47 +56,67 @@ function initForm() {
 
   if (!form || !feedback || !emailInput || !submitButton) return;
 
+  emailInput.addEventListener("input", () => {
+    if (form.classList.contains("form-error")) {
+      setFormState({
+        form,
+        feedback,
+        emailInput,
+        submitButton,
+        state: "idle",
+      });
+    }
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const email = emailInput.value.trim().toLowerCase();
-    feedback.textContent = "";
-    feedback.className = "form-feedback";
+    const result = validateEmail(emailInput.value);
 
-    if (!EMAIL_REGEX.test(email)) {
-      feedback.textContent = "Please enter a valid email address.";
-      feedback.className = "form-feedback error";
+    if (!result.ok) {
+      setFormState({
+        form,
+        feedback,
+        emailInput,
+        submitButton,
+        state: "error",
+        message: result.error,
+      });
+      emailInput.focus();
       return;
     }
 
-    submitButton.disabled = true;
-    emailInput.disabled = true;
-    submitButton.textContent = "Joining…";
+    setFormState({
+      form,
+      feedback,
+      emailInput,
+      submitButton,
+      state: "loading",
+    });
 
     try {
-      const response = await fetch("/api/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
+      const successMessage = await submitToWaitlist(result.email);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || "Something went wrong.");
-      }
-
-      feedback.textContent = data.message || "You're on the list.";
-      feedback.className = "form-feedback success";
       emailInput.value = "";
-      submitButton.textContent = "Joined";
+      setFormState({
+        form,
+        feedback,
+        emailInput,
+        submitButton,
+        state: "success",
+        message: successMessage,
+      });
     } catch (error) {
-      feedback.textContent =
-        error instanceof Error ? error.message : "Something went wrong.";
-      feedback.className = "form-feedback error";
-      submitButton.disabled = false;
-      emailInput.disabled = false;
-      submitButton.textContent = "Join the waitlist";
+      setFormState({
+        form,
+        feedback,
+        emailInput,
+        submitButton,
+        state: "error",
+        message:
+          error instanceof Error ? error.message : "Something went wrong.",
+      });
+      emailInput.focus();
     }
   });
 }
