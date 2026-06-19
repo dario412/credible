@@ -56,7 +56,7 @@ export function HeroIntro() {
         </h1>
 
         <p id="hero-subtitle" className={`${styles.subtitle} ${styles.introReveal}`}>
-          We represent founders, operators and trusted voices.
+          We represent b2b creators, founders, operators and trusted voices.
         </p>
 
         <div id="hero-form" className={styles.introReveal}>

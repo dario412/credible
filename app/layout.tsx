@@ -29,7 +29,7 @@ function siteUrl(): string {
 
 const title = "Credible — The talent agency for the expert economy";
 const description =
-  "We represent founders, operators and trusted voices. Join the waitlist.";
+  "We represent b2b creators, founders, operators and trusted voices. Join the waitlist.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
